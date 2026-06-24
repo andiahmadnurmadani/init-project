@@ -1,0 +1,1017 @@
+openapi: 3.0.3
+info:
+  title: POS API Documentation
+  description: |
+    Complete API documentation for Point of Sale System
+    
+    ## Features
+    - 🔐 Laravel Sanctum Authentication
+    - 🔑 Argon2id Password Hashing (Enterprise-grade)
+    - ⚡ Rate Limiting Protection
+    - 📦 Product Management with Barcode Support
+    - 💰 Transaction Management with Stock Control
+    - 📊 Sales Reporting & Analytics
+    
+    ## Security
+    - Token-based authentication
+    - Rate limiting (5-60 req/min)
+    - Argon2id password hashing
+    - Input validation
+    - SQL injection protection
+    
+    ## Demo Credentials
+    - **Admin**: admin@pos.com / password
+    - **Cashier**: cashier@pos.com / password
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@pos-api.com
+
+servers:
+  - url: https://telin.kii.lat/api
+    description: Production Server
+  - url: http://localhost:8000/api
+    description: Local Development Server
+
+tags:
+  - name: Authentication
+    description: User authentication and token management
+  - name: Categories
+    description: Product category management
+  - name: Products
+    description: Product management with barcode support
+  - name: Transactions
+    description: Sales transactions and reporting
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: token
+      description: Enter token from login response
+  
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "John Doe"
+        email:
+          type: string
+          format: email
+          example: "john@example.com"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Electronics"
+        description:
+          type: string
+          nullable: true
+          example: "Electronic devices"
+        is_active:
+          type: boolean
+          example: true
+        products_count:
+          type: integer
+          example: 10
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        category_id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Laptop Dell XPS 13"
+        sku:
+          type: string
+          example: "DELL-XPS13-001"
+        description:
+          type: string
+          nullable: true
+          example: "13-inch laptop"
+        price:
+          type: number
+          format: decimal
+          example: 15000000.00
+        cost:
+          type: number
+          format: decimal
+          example: 12000000.00
+        stock:
+          type: integer
+          example: 10
+        minimum_stock:
+          type: integer
+          example: 2
+        barcode:
+          type: string
+          nullable: true
+          example: "1234567890123"
+        image:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+          example: true
+        category:
+          $ref: '#/components/schemas/Category'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        transaction_number:
+          type: string
+          example: "TRX202606240001"
+        user_id:
+          type: integer
+          example: 1
+        customer_name:
+          type: string
+          nullable: true
+          example: "Jane Smith"
+        subtotal:
+          type: number
+          format: decimal
+          example: 30000000.00
+        tax:
+          type: number
+          format: decimal
+          example: 3000000.00
+        discount:
+          type: number
+          format: decimal
+          example: 500000.00
+        total:
+          type: number
+          format: decimal
+          example: 32500000.00
+        payment_method:
+          type: string
+          enum: [cash, card, qris, transfer]
+          example: "cash"
+        paid_amount:
+          type: number
+          format: decimal
+          example: 35000000.00
+        change_amount:
+          type: number
+          format: decimal
+          example: 2500000.00
+        status:
+          type: string
+          enum: [pending, completed, cancelled]
+          example: "completed"
+        notes:
+          type: string
+          nullable: true
+        user:
+          $ref: '#/components/schemas/User'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionItem'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    
+    TransactionItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        transaction_id:
+          type: integer
+          example: 1
+        product_id:
+          type: integer
+          example: 1
+        product_name:
+          type: string
+          example: "Laptop Dell XPS 13"
+        price:
+          type: number
+          format: decimal
+          example: 15000000.00
+        quantity:
+          type: integer
+          example: 2
+        discount:
+          type: number
+          format: decimal
+          example: 0.00
+        subtotal:
+          type: number
+          format: decimal
+          example: 30000000.00
+        product:
+          $ref: '#/components/schemas/Product'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "Error message"
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register new user
+      description: Create a new user account and receive authentication token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - password
+                - password_confirmation
+              properties:
+                name:
+                  type: string
+                  example: "John Doe"
+                email:
+                  type: string
+                  format: email
+                  example: "john@example.com"
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  example: "password123"
+                password_confirmation:
+                  type: string
+                  format: password
+                  example: "password123"
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "User registered successfully"
+                  user:
+                    $ref: '#/components/schemas/User'
+                  token:
+                    type: string
+                    example: "1|abcdef1234567890"
+                  token_type:
+                    type: string
+                    example: "Bearer"
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login user
+      description: Authenticate user and receive token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "admin@pos.com"
+                password:
+                  type: string
+                  format: password
+                  example: "password"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Login successful"
+                  user:
+                    $ref: '#/components/schemas/User'
+                  token:
+                    type: string
+                    example: "2|xyz789xyz789xyz789"
+                  token_type:
+                    type: string
+                    example: "Bearer"
+        '422':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  /auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: Get current user
+      description: Retrieve authenticated user information
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthenticated
+  
+  /auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Logout current device
+      description: Revoke current access token
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Logged out successfully"
+        '401':
+          description: Unauthenticated
+  
+  /auth/logout-all:
+    post:
+      tags:
+        - Authentication
+      summary: Logout all devices
+      description: Revoke all user tokens
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logged out from all devices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Logged out from all devices successfully"
+        '401':
+          description: Unauthenticated
+  
+  /categories:
+    get:
+      tags:
+        - Categories
+      summary: List all categories
+      description: Get paginated list of categories
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+          description: Filter by active status
+      responses:
+        '200':
+          description: Categories list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+        '401':
+          description: Unauthenticated
+    
+    post:
+      tags:
+        - Categories
+      summary: Create category
+      description: Create a new category
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  example: "Electronics"
+                description:
+                  type: string
+                  example: "Electronic devices"
+                is_active:
+                  type: boolean
+                  example: true
+      responses:
+        '201':
+          description: Category created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  category:
+                    $ref: '#/components/schemas/Category'
+        '401':
+          description: Unauthenticated
+        '422':
+          description: Validation error
+  
+  /categories/{id}:
+    get:
+      tags:
+        - Categories
+      summary: Get category
+      description: Retrieve single category
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Category details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  category:
+                    $ref: '#/components/schemas/Category'
+        '404':
+          description: Category not found
+    
+    put:
+      tags:
+        - Categories
+      summary: Update category
+      description: Update existing category
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                is_active:
+                  type: boolean
+      responses:
+        '200':
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  category:
+                    $ref: '#/components/schemas/Category'
+        '404':
+          description: Category not found
+    
+    delete:
+      tags:
+        - Categories
+      summary: Delete category
+      description: Delete a category
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Category deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '422':
+          description: Cannot delete category with products
+        '404':
+          description: Category not found
+  
+  /products:
+    get:
+      tags:
+        - Products
+      summary: List all products
+      description: Get paginated list of products
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by name, SKU, or barcode
+        - name: category_id
+          in: query
+          schema:
+            type: integer
+          description: Filter by category
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+          description: Filter by active status
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 15
+          description: Items per page
+      responses:
+        '200':
+          description: Products list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  links:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          description: Unauthenticated
+    
+    post:
+      tags:
+        - Products
+      summary: Create product
+      description: Create a new product
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - category_id
+                - name
+                - sku
+                - price
+                - stock
+              properties:
+                category_id:
+                  type: integer
+                  example: 1
+                name:
+                  type: string
+                  example: "iPhone 15 Pro"
+                sku:
+                  type: string
+                  example: "IPH-15P-001"
+                description:
+                  type: string
+                price:
+                  type: number
+                  example: 20000000
+                cost:
+                  type: number
+                  example: 16000000
+                stock:
+                  type: integer
+                  example: 10
+                minimum_stock:
+                  type: integer
+                  example: 2
+                barcode:
+                  type: string
+                  example: "1234567890123"
+                is_active:
+                  type: boolean
+                  example: true
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  product:
+                    $ref: '#/components/schemas/Product'
+        '422':
+          description: Validation error
+  
+  /products/low-stock:
+    get:
+      tags:
+        - Products
+      summary: Get low stock products
+      description: Retrieve products with stock below minimum
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Low stock products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+  
+  /products/search-barcode:
+    post:
+      tags:
+        - Products
+      summary: Search by barcode
+      description: Find product by barcode
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - barcode
+              properties:
+                barcode:
+                  type: string
+                  example: "1234567890123"
+      responses:
+        '200':
+          description: Product found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product:
+                    $ref: '#/components/schemas/Product'
+        '404':
+          description: Product not found
+  
+  /transactions:
+    get:
+      tags:
+        - Transactions
+      summary: List transactions
+      description: Get paginated list of transactions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, completed, cancelled]
+        - name: payment_method
+          in: query
+          schema:
+            type: string
+            enum: [cash, card, qris, transfer]
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 15
+      responses:
+        '200':
+          description: Transactions list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Transaction'
+                  links:
+                    type: object
+                  meta:
+                    type: object
+    
+    post:
+      tags:
+        - Transactions
+      summary: Create transaction
+      description: Create a new sales transaction
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+                - payment_method
+                - paid_amount
+              properties:
+                customer_name:
+                  type: string
+                  example: "Jane Smith"
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - product_id
+                      - quantity
+                    properties:
+                      product_id:
+                        type: integer
+                        example: 1
+                      quantity:
+                        type: integer
+                        example: 2
+                      discount:
+                        type: number
+                        example: 0
+                tax:
+                  type: number
+                  example: 100000
+                discount:
+                  type: number
+                  example: 0
+                payment_method:
+                  type: string
+                  enum: [cash, card, qris, transfer]
+                  example: "cash"
+                paid_amount:
+                  type: number
+                  example: 40000000
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Transaction created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  transaction:
+                    $ref: '#/components/schemas/Transaction'
+        '422':
+          description: Validation error or insufficient stock
+  
+  /transactions/{id}:
+    get:
+      tags:
+        - Transactions
+      summary: Get transaction
+      description: Retrieve single transaction
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transaction:
+                    $ref: '#/components/schemas/Transaction'
+        '404':
+          description: Transaction not found
+  
+  /transactions/{id}/cancel:
+    post:
+      tags:
+        - Transactions
+      summary: Cancel transaction
+      description: Cancel a transaction and restore stock
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Transaction cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  transaction:
+                    $ref: '#/components/schemas/Transaction'
+        '422':
+          description: Transaction already cancelled
+        '404':
+          description: Transaction not found
+  
+  /transactions/report:
+    get:
+      tags:
+        - Transactions
+      summary: Sales report
+      description: Get sales analytics for date range
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date_from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: "2026-06-01"
+        - name: date_to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: "2026-06-30"
+      responses:
+        '200':
+          description: Sales report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_transactions:
+                    type: integer
+                    example: 25
+                  total_revenue:
+                    type: number
+                    example: 250000000.00
+                  total_tax:
+                    type: number
+                    example: 25000000.00
+                  total_discount:
+                    type: number
+                    example: 5000000.00
+                  payment_methods:
+                    type: object
+                    properties:
+                      cash:
+                        type: object
+                        properties:
+                          count:
+                            type: integer
+                          total:
+                            type: number
+                      card:
+                        type: object
+                        properties:
+                          count:
+                            type: integer
+                          total:
+                            type: number
+        '422':
+          description: Validation error
